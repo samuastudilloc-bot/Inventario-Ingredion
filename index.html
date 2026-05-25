@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InventaFácil – Gestión de Inventario</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f2;
+      --surface: #1E3050;
+      --surface2: #B98E68;
+      --border: rgba(0,0,0,0.12);
+      --border2: rgba(0,0,0,0.22);
+      --text: #ffffff;
+      --text2: #ffffff;
+      --green: #1D9E75;
+      --green-dark: #0F6E56;
+      --green-light: #E1F5EE;
+      --amber: #BA7517;
+      --amber-light: #FAEEDA;
+      --red: #E24B4A;
+      --red-dark: #A32D2D;
+      --red-light: #FCEBEB;
+      --radius: 8px;
+      --radius-lg: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      min-height: 100vh;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 0.5px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .logo { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .logo i { font-size: 22px; color: var(--green); }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--green-light); display: flex; align-items: center;
+      justify-content: center; font-size: 13px; font-weight: 600; color: var(--green-dark);
+    }
+
+    /* ── Layout ── */
+    .main { max-width: 1100px; margin: 0 auto; padding: 24px 24px 40px; }
+
+    /* ── Stats ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat {
+      background: var(--surface2);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .stat-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+    .stat-val { font-size: 24px; font-weight: 600; }
+    .stat-val.green { color: var(--green); }
+    .stat-val.amber { color: var(--amber); }
+    .stat-val.red   { color: var(--red); }
+
+    /* ── Section card ── */
+    .section {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .section-header {
+      padding: 14px 20px;
+      border-bottom: 0.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section-title { font-size: 14px; font-weight: 600; }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: flex-end; flex-wrap: wrap; }
+
+    /* ── Form controls ── */
+    input, select, textarea {
+      height: 34px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 0 10px;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(29,158,117,0.15); }
+
+    .search-wrap { position: relative; }
+    .search-wrap i {
+      position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+      font-size: 15px; color: var(--text2); pointer-events: none;
+    }
+    .search-wrap input { padding-left: 30px; width: 220px; }
+
+    /* ── Buttons ── */
+    .btn {
+      height: 34px; padding: 0 14px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap; transition: background 0.15s;
+    }
+    .btn:hover { background: var(--surface2); }
+    .btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn.primary:hover { background: var(--green-dark); }
+    .btn.danger { color: var(--red); border-color: var(--red); }
+    .btn.danger:hover { background: var(--red-light); }
+
+    /* ── Table ── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      padding: 10px 16px; text-align: left;
+      font-size: 12px; font-weight: 600; color: var(--text2);
+      border-bottom: 0.5px solid var(--border);
+      background: var(--surface2);
+    }
+    td { padding: 11px 16px; border-bottom: 0.5px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+   /* tbody tr:hover td { background: var(--surface2); } */
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge.ok  { background: var(--green-light); color: var(--green-dark); }
+    .badge.low { background: var(--amber-light);  color: var(--amber); }
+    .badge.out { background: var(--red-light);    color: var(--red-dark); }
+
+    /* ── Icon buttons ── */
+    .actions { display: flex; gap: 6px; }
+    .icon-btn {
+      width: 28px; height: 28px;
+      border: 0.5px solid var(--border);
+      border-radius: 6px; background: none;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text2); font-size: 15px; transition: background 0.12s;
+    }
+    .icon-btn:hover { background: var(--surface2); color: var(--text); }
+    .icon-btn.red { color: var(--red); border-color: rgba(226,75,74,0.3); }
+    .icon-btn.red:hover { background: var(--red-light); }
+
+    /* ── Empty state ── */
+    .empty {
+      padding: 48px 24px; text-align: center;
+      color: var(--text2); font-size: 14px;
+    }
+    .empty i { font-size: 36px; display: block; margin-bottom: 10px; opacity: 0.4; }
+
+    /* ── Modal ── */
+    .modal-bg {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.40); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 400px; max-width: 95vw;
+      padding: 26px;
+    }
+    .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+    .field input, .field select { width: 100%; height: 38px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: #1a1a18; color: #fff;
+      padding: 10px 18px; border-radius: var(--radius);
+      font-size: 13px; display: flex; align-items: center; gap: 8px;
+      opacity: 0; transform: translateY(8px);
+      transition: all 0.25s; z-index: 300; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .section-header { flex-direction: column; align-items: flex-start; }
+      .toolbar { justify-content: flex-start; width: 100%; }
+      .search-wrap input { width: 100%; }
+      th:nth-child(4), td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Top bar -->
+<nav class="topbar">
+  <div class="logo">
+    <i class="ti ti-package" aria-hidden="true"></i>
+    Mi Tienda
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span style="font-size:13px;color:var(--text2)">Mi Tienda</span>
+    <div class="avatar">MT</div>
+  </div>
+</nav>
+
+<main class="main">
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Total de productos</div>
+      <div class="stat-val" id="s-total">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Valor del stock</div>
+      <div class="stat-val green" id="s-valor">$0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Stock bajo</div>
+      <div class="stat-val amber" id="s-bajo">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Sin stock</div>
+      <div class="stat-val red" id="s-out">0</div>
+    </div>
+  </div>
+
+  <!-- Tabla de productos -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Inventario</span>
+      <div class="toolbar">
+        <div class="search-wrap">
+          <i class="ti ti-search" aria-hidden="true"></i>
+          <input type="text" id="search" placeholder="Buscar...">
+        </div>
+        <select id="filter-cat">
+          <option value="">Todas las categorías</option>
+        </select>
+        <select id="filter-estado">
+          <option value="">Todos los estados</option>
+          <option value="ok">Normal</option>
+          <option value="low">Stock bajo</option>
+          <option value="out">Sin stock</option>
+        </select>
+        <button class="btn" onclick="exportarCSV()">
+          <i class="ti ti-download" aria-hidden="true"></i> Exportar
+        </button>
+        <button class="btn primary" onclick="openModal()">
+          <i class="ti ti-plus" aria-hidden="true"></i> Agregar
+        </button>
+      </div>
+    </div>
+
+    <table aria-label="Tabla de productos">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Categoría</th>
+          <th>Stock</th>
+          <th>Precio venta</th>
+          <th>Costo</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla"></tbody>
+    </table>
+    <div class="empty" id="empty-msg" style="display:none">
+      <i class="ti ti-mood-empty" aria-hidden="true"></i>
+      No hay productos que mostrar. ¡Agrega el primero!
+    </div>
+  </div>
+
+</main>
+
+<!-- Modal agregar / editar -->
+<div class="modal-bg" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <h3 id="modal-title">Agregar producto</h3>
+
+    <div class="field">
+      <label for="f-nombre">Nombre del producto *</label>
+      <input type="text" id="f-nombre" placeholder="Ej: Camisa azul talla M">
+    </div>
+    <div class="field">
+      <label for="f-cat">Categoría *</label>
+      <input type="text" id="f-cat" placeholder="Ej: Ropa, Alimentos, Electrónica">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="f-stock">Cantidad en stock</label>
+        <input type="number" id="f-stock" min="0" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="f-min">Stock mínimo</label>
+        <input type="number" id="f-min" min="0" placeholder="5">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="f-precio">Precio de venta ($)</label>
+        <input type="number" id="f-precio" min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div class="field">
+        <label for="f-costo">Precio de costo ($)</label>
+        <input type="number" id="f-costo" min="0" step="0.01" placeholder="0.00">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" onclick="guardar()">
+        <i class="ti ti-check" aria-hidden="true"></i> Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast de notificación -->
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <i class="ti ti-check" aria-hidden="true"></i>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+  /* ─── Estado de la aplicación ─── */
+  let productos = [
+    { id: 1, nombre: 'Arroz 1kg', cat: 'Alimentos', stock: 45, min: 10, precio: 3500, costo: 2800 },
+    { id: 2, nombre: 'Aceite vegetal 900ml', cat: 'Alimentos', stock: 8, min: 10, precio: 12000, costo: 9500 },
+  ];
+  let editId = null;
+  let nextId = 6;
+
+  /* ─── Helpers ─── */
+  const fmt = n => new Intl.NumberFormat('es-CO', {
+    style: 'currency', currency: 'COP', maximumFractionDigits: 0
+  }).format(n);
+
+  function estadoKey(p) {
+    if (p.stock === 0) return 'out';
+    if (p.stock <= p.min) return 'low';
+    return 'ok';
+  }
+
+  function estadoBadge(p) {
+    const k = estadoKey(p);
+    const map = {
+      ok:  ['ti-check', 'Normal'],
+      low: ['ti-alert-triangle', 'Stock bajo'],
+      out: ['ti-x', 'Sin stock'],
+    };
+    const [icon, label] = map[k];
+    return `<span class="badge ${k}"><i class="ti ${icon}" aria-hidden="true"></i> ${label}</span>`;
+  }
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  /* ─── Render ─── */
+  function render() {
+    const q = document.getElementById('search').value.toLowerCase();
+    const cat = document.getElementById('filter-cat').value;
+    const est = document.getElementById('filter-estado').value;
+
+    // Reconstruir categorías
+    const cats = [...new Set(productos.map(p => p.cat))].sort();
+    const selCat = document.getElementById('filter-cat');
+    const prevCat = selCat.value;
+    selCat.innerHTML = '<option value="">Todas las categorías</option>' +
+      cats.map(c => `<option value="${c}"${c === prevCat ? ' selected' : ''}>${c}</option>`).join('');
+
+    // Filtrar
+    const filtrados = productos.filter(p =>
+      (!q || p.nombre.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q)) &&
+      (!cat || p.cat === cat) &&
+      (!est || estadoKey(p) === est)
+    );
+
+    const tbody = document.getElementById('tabla');
+    const emptyMsg = document.getElementById('empty-msg');
+
+    if (filtrados.length === 0) {
+      tbody.innerHTML = '';
+      emptyMsg.style.display = 'block';
+    } else {
+      emptyMsg.style.display = 'none';
+      tbody.innerHTML = filtrados.map(p => `
+        <tr>
+          <td><strong style="font-weight:600">${p.nombre}</strong></td>
+          <td><span style="font-size:12px;color:var(--text2)">${p.cat}</span></td>
+          <td>
+            <strong style="font-weight:600">${p.stock}</strong>
+            <span style="color:var(--text2);font-size:12px"> / mín ${p.min}</span>
+          </td>
+          <td>${fmt(p.precio)}</td>
+          <td style="color:var(--text2)">${fmt(p.costo)}</td>
+          <td>${estadoBadge(p)}</td>
+          <td>
+            <div class="actions">
+              <button class="icon-btn" onclick="editar(${p.id})" title="Editar">
+                <i class="ti ti-edit" aria-hidden="true"></i>
+              </button>
+              <button class="icon-btn" onclick="ajustarStock(${p.id})" title="Ajustar stock">
+                <i class="ti ti-arrows-vertical" aria-hidden="true"></i>
+              </button>
+              <button class="icon-btn red" onclick="eliminar(${p.id})" title="Eliminar">
+                <i class="ti ti-trash" aria-hidden="true"></i>
+              </button>
+            </div>
+          </td>
+        </tr>`).join('');
+    }
+
+    // Estadísticas
+    document.getElementById('s-total').textContent = productos.length;
+    document.getElementById('s-valor').textContent = fmt(
+      productos.reduce((a, p) => a + p.precio * p.stock, 0)
+    );
+    document.getElementById('s-bajo').textContent =
+      productos.filter(p => p.stock > 0 && p.stock <= p.min).length;
+    document.getElementById('s-out').textContent =
+      productos.filter(p => p.stock === 0).length;
+  }
+
+  /* ─── Modal ─── */
+  function openModal(p = null) {
+    editId = p ? p.id : null;
+    document.getElementById('modal-title').textContent = p ? 'Editar producto' : 'Agregar producto';
+    document.getElementById('f-nombre').value = p ? p.nombre : '';
+    document.getElementById('f-cat').value    = p ? p.cat    : '';
+    document.getElementById('f-stock').value  = p ? p.stock  : '';
+    document.getElementById('f-min').value    = p ? p.min    : '';
+    document.getElementById('f-precio').value = p ? p.precio : '';
+    document.getElementById('f-costo').value  = p ? p.costo  : '';
+    document.getElementById('modal').classList.add('open');
+    setTimeout(() => document.getElementById('f-nombre').focus(), 50);
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+  }
+
+  function guardar() {
+    const nombre = document.getElementById('f-nombre').value.trim();
+    const cat    = document.getElementById('f-cat').value.trim();
+    const stock  = parseInt(document.getElementById('f-stock').value) || 0;
+    const min    = parseInt(document.getElementById('f-min').value) || 0;
+    const precio = parseFloat(document.getElementById('f-precio').value) || 0;
+    const costo  = parseFloat(document.getElementById('f-costo').value) || 0;
+
+    if (!nombre || !cat) {
+      alert('El nombre y la categoría son obligatorios.');
+      return;
+    }
+
+    if (editId) {
+      const idx = productos.findIndex(p => p.id === editId);
+      productos[idx] = { id: editId, nombre, cat, stock, min, precio, costo };
+      toast('Producto actualizado');
+    } else {
+      productos.push({ id: nextId++, nombre, cat, stock, min, precio, costo });
+      toast('Producto agregado');
+    }
+
+    closeModal();
+    render();
+  }
+
+  function editar(id) {
+    openModal(productos.find(p => p.id === id));
+  }
+
+  function ajustarStock(id) {
+    const p = productos.find(x => x.id === id);
+    const val = prompt(
+      `Ajustar stock de "${p.nombre}"\nStock actual: ${p.stock}\n\nIngresa el nuevo valor:`
+    );
+    if (val === null) return;
+    const n = parseInt(val);
+    if (isNaN(n) || n < 0) { alert('Ingresa un número válido (0 o más).'); return; }
+    p.stock = n;
+    toast(`Stock actualizado a ${n}`);
+    render();
+  }
+
+  function eliminar(id) {
+    const p = productos.find(x => x.id === id);
+    if (confirm(`¿Eliminar "${p.nombre}"?\nEsta acción no se puede deshacer.`)) {
+      productos = productos.filter(x => x.id !== id);
+      toast('Producto eliminado');
+      render();
+    }
+  }
+
+  /* ─── Exportar CSV ─── */
+  function exportarCSV() {
+    const headers = ['ID', 'Nombre', 'Categoría', 'Stock', 'Stock mínimo', 'Precio venta', 'Precio costo', 'Estado'];
+    const filas = productos.map(p => [
+      p.id, `"${p.nombre}"`, `"${p.cat}"`, p.stock, p.min, p.precio, p.costo,
+      { ok: 'Normal', low: 'Stock bajo', out: 'Sin stock' }[estadoKey(p)]
+    ]);
+    const csv = [headers, ...filas].map(r => r.join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'inventario.csv'; a.click();
+    URL.revokeObjectURL(url);
+    toast('CSV descargado');
+  }
+
+  /* ─── Eventos ─── */
+  document.getElementById('search').addEventListener('input', render);
+  document.getElementById('filter-cat').addEventListener('change', render);
+  document.getElementById('filter-estado').addEventListener('change', render);
+
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal')) closeModal();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  /* ─── Arrancar ─── */
+  render();
+</script>
+</body>
+</html>
